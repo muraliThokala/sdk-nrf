@@ -81,6 +81,17 @@ config SAMPLE_COEX_SR_NOTIFY_IN_MAIN
 	  command, so sending it twice is harmless. Disable this option to keep
 	  coexistence off until Bluetooth is enabled.
 
+config SAMPLE_WIFI_READY_TIMEOUT_S
+	int "Wi-Fi ready timeout (s)"
+	depends on WIFI_READY_LIB
+	range 1 120
+	default 10
+	help
+	  Maximum time main() waits for wpa_supplicant to register the Wi-Fi
+	  interface before it starts the network configuration. The "wifi connect"
+	  command fails until the interface is registered. Waiting longer is not
+	  fatal: main() continues and the interface becomes usable when it is ready.
+
 endmenu
 
 source "Kconfig.zephyr"

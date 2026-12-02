@@ -45,6 +45,9 @@ The Wi-Fi throughput test supports the following directions:
    The ``wifi_run_tput`` command rejects the ``tcp`` protocol, even though the command help still lists it as a supported option.
 
 The sample enables Wi-Fi at boot, but it does not enable Bluetooth LE until you run the ``bt_cfg_tput`` command for the first time.
+At boot, the sample waits until the WPA supplicant has registered the Wi-Fi interface and then prints the ``Wi-Fi ready`` message.
+Run the ``wifi connect`` command after this message, because the command fails until the interface is registered.
+The maximum wait is set by the :kconfig:option:`CONFIG_SAMPLE_WIFI_READY_TIMEOUT_S` Kconfig option.
 When Bluetooth LE is enabled, the sample informs the coexistence driver that the SR radio is powered up.
 
 The sample supports both the central and the peripheral Bluetooth LE roles.
@@ -376,11 +379,12 @@ The SSIDs, addresses, and signal levels depend on your environment.
 .. code-block:: console
 
    I: Starting nrf7120dk with CPU frequency: 256 MHz
+   I: wpa_supplicant initialized
+   I: Wi-Fi ready
    I: Initializing network
    I: Waiting interface 1 to be up...
    I: IPv4 address: 192.168.1.99
    I: Running dhcpv4 client...
-   I: wpa_supplicant initialized
 
    uart:~$ wifi scan
    Scan requested

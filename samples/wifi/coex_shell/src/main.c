@@ -25,6 +25,10 @@
 #include <nrfx_clock_hfclk.h>
 #endif
 
+#ifdef CONFIG_WIFI_READY_LIB
+#include <net/wifi_ready.h>
+#endif /* CONFIG_WIFI_READY_LIB */
+
 #ifdef CONFIG_SAMPLE_COEX_BRINGUP_IN_MAIN
 /* Wi-Fi FMAC coexistence transport, used to wait until CM commands can be sent. */
 #include <drivers/wifi/nrf71/nrf71_wifi_coex.h>
@@ -179,6 +183,47 @@ static int coex_init_and_enable(void)
 }
 #endif /* CONFIG_SAMPLE_COEX_BRINGUP_IN_MAIN */
 
+#ifdef CONFIG_WIFI_READY_LIB
+static K_SEM_DEFINE(wifi_ready_sem, 0, 1);
+
+static void wifi_ready_cb(bool wifi_ready)
+{
+	if (wifi_ready) {
+		k_sem_give(&wifi_ready_sem);
+	}
+}
+
+/*
+ * wpa_supplicant registers the Wi-Fi interface asynchronously after boot, and the
+ * "wifi connect" command fails with -ENOTSUP ("not a nm wifi iface") until it has.
+ */
+static int wifi_wait_ready(struct net_if *iface)
+{
+	wifi_ready_callback_t cb = {
+		.wifi_ready_cb = wifi_ready_cb,
+	};
+	int ret;
+
+	ret = register_wifi_ready_callback(cb, iface);
+	if (ret != 0) {
+		LOG_ERR("Failed to register the Wi-Fi ready callback (%d)", ret);
+		return ret;
+	}
+
+	if (k_sem_take(&wifi_ready_sem, K_SECONDS(CONFIG_SAMPLE_WIFI_READY_TIMEOUT_S)) != 0) {
+		LOG_ERR("Wi-Fi not ready after %d s (%d)", CONFIG_SAMPLE_WIFI_READY_TIMEOUT_S,
+			-ETIMEDOUT);
+		ret = -ETIMEDOUT;
+	} else {
+		LOG_INF("Wi-Fi ready");
+	}
+
+	(void)unregister_wifi_ready_callback(cb, iface);
+
+	return ret;
+}
+#endif /* CONFIG_WIFI_READY_LIB */
+
 int main(void)
 {
 #if defined(CONFIG_NRFX_CLOCK_HFCLK) && \
@@ -217,6 +262,11 @@ int main(void)
 
 	/* As both are Ethernet, we need to set specific interface */
 	net_if_set_default(wifi_iface);
+
+#ifdef CONFIG_WIFI_READY_LIB
+	/* Not fatal: the shell stays usable and "wifi connect" works once it is ready. */
+	(void)wifi_wait_ready(wifi_iface);
+#endif
 
 	net_config_init_app(dev, "Initializing network");
 #endif
