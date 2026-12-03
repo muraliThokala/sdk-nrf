@@ -20,6 +20,9 @@ configdefault BT_CTLR_PHY_2M
 configdefault BT_CTLR_PHY_CODED
 	default y
 
+configdefault BT_CTLR_SDC_MAX_CONN_EVENT_LEN_DEFAULT
+	default 4000000
+
 endif # HAS_BT_CTLR
 
 menu "Wi-Fi and Short-Range coexistence shell sample"
